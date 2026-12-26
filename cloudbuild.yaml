@@ -1,0 +1,26 @@
+# Build the API image and deploy it to Cloud Run. See docs/DEPLOY_GCP.md for one-time setup.
+# Run: gcloud builds submit --config cloudbuild.yaml \
+#        --substitutions=_REGION=us-central1,_SQL_INSTANCE=PROJECT:us-central1:findoc-db
+substitutions:
+  _REGION: us-central1
+  _SQL_INSTANCE: ""   # PROJECT:REGION:INSTANCE
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_REGION}-docker.pkg.dev/$PROJECT_ID/findoc/api:$BUILD_ID", "."]
+  - name: gcr.io/cloud-builders/docker
+    args: ["push", "${_REGION}-docker.pkg.dev/$PROJECT_ID/findoc/api:$BUILD_ID"]
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - findoc-api
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/findoc/api:$BUILD_ID
+      - --region=${_REGION}
+      - --port=8000
+      - --memory=2Gi
+      - --add-cloudsql-instances=${_SQL_INSTANCE}
+      - --set-secrets=GEMINI_API_KEY=gemini-api-key:latest,DATABASE_URL=findoc-database-url:latest
+      # No --allow-unauthenticated: the app has no login yet, so the service stays private.
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/findoc/api:$BUILD_ID

@@ -1,0 +1,4 @@
+# Only needed for the optional Streamlit UI in frontend/ (the main UI is React in frontend-react/)
+streamlit>=1.40
+pandas>=2.0
+requests>=2.32
